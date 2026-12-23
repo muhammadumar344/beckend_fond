@@ -15,6 +15,38 @@
 
 ---
 
+## 2026-12-22 — sayt to'liq ko'rib chiqildi
+
+⚠️ Frontend endi `Desktop/font` da (`font_front/font` yo'q).
+
+**Regressiya sababi:** 22-oktabrdagi `ae9bdce` / `884cb61` commitlari bir
+nechta faylni eski holatiga qaytargan edi — `735ebca` dan tiklandi.
+
+**Tuzatildi:**
+- Qo'lda yozish (Qo'shimcha dars) umuman ishlamagan: `AppField` slotni
+  chizmasdi, ustoz `id` o'rniga `_id` o'qilardi.
+- `POST /lc/support/bookings` begona markaz o'quvchisini qabul qilardi
+  (`test/supportOwnership.test.js`).
+- Chiqishda sahifa qayta yuklanib, tanlangan til o'chardi. Tartib:
+  token → `/login` → `authStore.logout()`. 401 da ham til saqlanadi.
+- Hisob almashganda eski ma'lumot qolardi: `teacherStore.reset()`,
+  `usePlanLimits` token bo'yicha.
+- Bugungi sana UTC edi (00:00–05:00 da kechagi kun): `utils/date.js` → `localISO()`.
+- Guruh/sinf o'chirilsa bog'liq yozuvlar ham o'chadi: `utils/classPurge.js`
+  (yangi model `Class` ga ref qo'ysa, shu yerga ham).
+- `confirm()`/`alert()` o'rniga `askConfirm()`/`showAlert()` (`ui/dialog.js`),
+  `await` SHART — `npm run check:dialogs`.
+- Hisobotdagi "Fond qoldig'i" = `realBalance` (bosh sahifadagidek).
+- Yangi: `PUT /teacher/tour`, `DELETE /teacher/telegram/group/link`.
+- Ikonka: `check` = oddiy belgi, kalendarlisi `calendarCheck`.
+
+**Qoldi:**
+- `check:uztext` va `check:solo` keraksiz fayllar sababli yiqiladi:
+  `src/tools/i18n/translations.js`, bo'sh `src/views/admin/Reports.vue`.
+  Yana keraksiz: `cripts src`, `pace=cr-at-eol diff --check`. O'chirish — egasidan so'rab.
+- `schoolfonds.uz` ochilmayapti; Netlify eski versiyani ko'rsatyapti;
+  `font-front.onrender.com` da ikkinchi backend ishlab turibdi (bot 409 xavfi).
+
 ## 1. Loyiha bir qarashda
 
 **Lumo** — O'zbekiston uchun SaaS, ikki rejimda ishlaydi:

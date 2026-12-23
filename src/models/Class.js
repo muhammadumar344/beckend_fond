@@ -156,6 +156,13 @@ const classSchema = new mongoose.Schema({
     default: undefined,
     trim: true,
   },
+  // Qachon ulangan. Sayt shu orqali "yangi guruh ulandi" ni
+  // eskisidan ajratadi: boshqa guruhga qayta ulashda `linked`
+  // ikkala holatda ham `true` bo'ladi.
+  telegramGroupLinkedAt: {
+    type: Date,
+    default: undefined,
+  },
   telegramGroupLinkTokenHash: {
     type: String,
     default: undefined,

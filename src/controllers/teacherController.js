@@ -26,6 +26,7 @@ const platform = require("../config/platform");
 const studentImport = require("../services/studentImport");
 const centerHealth = require("../services/centerHealth");
 const { purgeStudent } = require("../utils/studentPurge");
+const { purgeClass } = require("../utils/classPurge");
 const billing = require("../services/billing");
 const cloudinaryCfg = require("../config/cloudinary");
 const XLSX = require("xlsx");
@@ -220,6 +221,7 @@ const completeOnboarding = async (req, res) => {
         planActive: teacher.isPlanActive(),
         daysLeft: teacher.daysLeft(),
         onboardingCompleted: true,
+        tourCompleted: Boolean(teacher.tourCompleted),
         institutionType: teacher.institutionType,
         institutionName: teacher.institutionName,
         city: teacher.city,
@@ -229,6 +231,20 @@ const completeOnboarding = async (req, res) => {
     });
   } catch (err) {
     console.error("completeOnboarding error:", err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+// PUT /api/teacher/tour — tanishuv ko'rildi (yoki o'tkazib yuborildi)
+const completeTour = async (req, res) => {
+  try {
+    await Teacher.updateOne(
+      { _id: req.user.id },
+      { $set: { tourCompleted: true } },
+    );
+    return res.json({ success: true, tourCompleted: true });
+  } catch (err) {
+    console.error("completeTour error:", err);
     return res.status(500).json({ success: false, error: err.message });
   }
 };
@@ -883,9 +899,9 @@ const deleteClass = async (req, res) => {
         .status(404)
         .json({ success: false, error: "Sinf topilmadi yoki ruxsat yo'q" });
 
-    await Student.deleteMany({ class: classId });
-    await MonthlyPayment.deleteMany({ class: classId });
-    await Expense.deleteMany({ class: classId });
+    // ⚠️ Jadval, uy vazifasi va bog'lanishlar ham — ro'yxat
+    //    `utils/classPurge.js` da, LC bilan bitta.
+    await purgeClass(classId);
     await Class.findByIdAndDelete(classId);
 
     return res.json({
@@ -3426,6 +3442,7 @@ const getSubscriptionInfo = async (req, res) => {
 // ============================================================
 module.exports = {
   completeOnboarding,
+  completeTour,
   getProfile,
   getModeStatus,
   switchMode,

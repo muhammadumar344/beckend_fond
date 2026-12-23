@@ -159,6 +159,10 @@ exports.getDashboard = async (req, res) => {
         planActive: t.isPlanActive(),
         daysLeft: t.daysLeft(),
         activePlan: t.activePlan(),
+        // ⚠️ Narx SHU YERDA hisoblanadi: panel o'zida Fond narxini
+        //    (29 000 / 59 000) yozib turardi va o'quv markazining
+        //    199 000 lik Pro tarifi 29 000 deb sanalardi.
+        planPrice: priceFor(t.plan, t).monthly || 0,
       };
     });
 

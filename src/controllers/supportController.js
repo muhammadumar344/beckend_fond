@@ -417,9 +417,24 @@ exports.createBooking = async (req, res) => {
       });
     }
 
-    const student = await Student.findById(studentId).select("name");
+    const student = await Student.findById(studentId).select("name class");
     if (!student) {
       return res.status(404).json({ success: false, error: "O'quvchi topilmadi" });
+    }
+
+    // ⚠️ O'QUVCHI SHU MARKAZNIKIMI. `studentId` so'rovdan keladi:
+    //    tekshirilmasa boshqa markazning bolasini yozib, uning
+    //    ota-onasiga begona markaz nomidan xabar yuborish va
+    //    kelmagani uchun 3 kunga bloklab qo'yish mumkin edi.
+    const group = await Class.findOne({
+      _id: student.class,
+      teacher: ctx.directorId,
+    }).select("branch");
+    if (!group) {
+      return res.status(404).json({ success: false, error: "O'quvchi topilmadi" });
+    }
+    if (ctx.branchFilter && group.branch && String(group.branch) !== ctx.branchFilter) {
+      return res.status(403).json({ success: false, error: "Ruxsat yo'q" });
     }
 
     // Yozilish qoidalari servisda — CRM va Mini App uchun bitta

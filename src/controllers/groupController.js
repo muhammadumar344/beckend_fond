@@ -38,6 +38,7 @@ const Teacher = require("../models/Teacher"); // ✅ YANGI
 const Lead = require("../models/Lead"); // ✅ YANGI — dashboard voronkasi uchun
 const Room = require("../models/Room");
 const { findRoomConflicts } = require("../utils/roomAvailability");
+const { purgeClass } = require("../utils/classPurge");
 const XLSX = require("xlsx"); // ✅ YANGI
 const { resolveContext, requirePermission } = require("../utils/resolveContext");
 const { findTeacherConflicts } = require("../utils/teacherAvailability");
@@ -1033,14 +1034,7 @@ exports.deleteGroup = async (req, res) => {
         .status(404)
         .json({ success: false, error: "Guruh topilmadi" });
 
-    await Promise.all([
-      Student.deleteMany({ class: groupId }),
-      MonthlyPayment.deleteMany({ class: groupId }),
-      Expense.deleteMany({ class: groupId }),
-      Schedule.deleteMany({ class: groupId }),
-      Attendance.deleteMany({ class: groupId }),
-      Grade.deleteMany({ class: groupId }),
-    ]);
+    await purgeClass(groupId);
     await Group.findByIdAndDelete(groupId);
 
     res.json({ success: true, message: "Guruh va bog'liq barcha ma'lumotlar o'chirildi" });

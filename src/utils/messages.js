@@ -428,6 +428,20 @@ const MESSAGES = {
   "Telegram ulanmagan": { ru: "Telegram не подключён", en: "Telegram is not connected" },
   "Bot bloklangan — Telegram'da botni oching va qayta ulaning": { ru: "Бот заблокирован — откройте бота в Telegram и подключитесь заново", en: "The bot is blocked — open it in Telegram and connect again" },
   "Yuborildi": { ru: "Отправлено", en: "Sent" },
+
+  // ── Ota-onalar Telegram guruhi ──────────────────────────
+  "Telegram bot hozir ishlamayapti": { ru: "Telegram-бот сейчас не работает", en: "The Telegram bot is not working right now" },
+  "Telegram guruhini ulash havolasini yaratib bo'lmadi": { ru: "Не удалось создать ссылку для группы Telegram", en: "Could not create the Telegram group link" },
+  "Sinfni tanlang": { ru: "Выберите класс", en: "Select a class" },
+  "Sinf ID noto'g'ri": { ru: "Неверный ID класса", en: "Invalid class ID" },
+  "Sinf topilmadi yoki sizga tegishli emas": { ru: "Класс не найден или не принадлежит вам", en: "Class not found or it is not yours" },
+  "Guruh holatini olishda xatolik yuz berdi": { ru: "Не удалось получить состояние группы", en: "Could not get the group status" },
+  "Xabar matnini kiriting": { ru: "Введите текст сообщения", en: "Enter the message text" },
+  "Xabar 4000 belgidan oshmasligi kerak": { ru: "Сообщение не должно превышать 4000 символов", en: "The message must not exceed 4000 characters" },
+  "Bu sinfning Telegram guruhi ulanmagan": { ru: "Группа Telegram этого класса не подключена", en: "No Telegram group is connected to this class" },
+  "Xabar guruhga yuborildi": { ru: "Сообщение отправлено в группу", en: "The message was sent to the group" },
+  "Telegram xabarni yubora olmadi. Bot guruhda borligini va xabar yuborish huquqini tekshiring.": { ru: "Telegram не смог отправить сообщение. Проверьте, что бот есть в группе и может писать.", en: "Telegram could not send the message. Check that the bot is in the group and allowed to post." },
+  "Xabar yuborishda server xatosi yuz berdi": { ru: "Ошибка сервера при отправке сообщения", en: "Server error while sending the message" },
 };
 
 module.exports = { MESSAGES };

@@ -42,6 +42,8 @@ router.get("/subscription", onlyTeacher, ctrl.getSubscriptionInfo);
 // ⚠️ Xodim ham ko'radi: ruxsat controller ichida tekshiriladi.
 router.get("/health", allowTeacherOrStaff, ctrl.getCenterHealth);
 router.put("/onboarding", onlyTeacher, ctrl.completeOnboarding);
+// Tanishuv (tur) ko'rildi — aks holda har kirishda qayta chiqardi
+router.put("/tour", onlyTeacher, ctrl.completeTour);
 
 // ══ REJIM — xato tanlaganlar uchun chiqish yo'li ═════════════
 // Faqat hisob bo'sh bo'lsa ishlaydi (controller izohiga qarang)
@@ -264,6 +266,7 @@ router.delete("/expenses/:expenseId", allowTeacherOrStaff, ctrl.deleteExpense);
 // ══ TELEGRAM — faqat Director ════════════════════════════════
 router.get("/telegram/bot-link", onlyTeacher, tgCtrl.getBotLink);
 router.post("/telegram/group/link", onlyTeacher, tgCtrl.createGroupLink);
+router.delete("/telegram/group/link", onlyTeacher, tgCtrl.unlinkGroup);
 router.get("/telegram/group/status", onlyTeacher, tgCtrl.getGroupStatus);
 router.post("/telegram/group/send", onlyTeacher, tgCtrl.sendGroupMessage);
 

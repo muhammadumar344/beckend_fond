@@ -30,6 +30,12 @@ const teacherSchema = new mongoose.Schema({
   freezeRemainingMs: { type: Number, default: 0 },
 
   onboardingCompleted: { type: Boolean, default: false },
+
+  // Saytdagi "yo'l ko'rsatma" (tur) ko'rilganmi.
+  // ⚠️ Onboarding'dan ALOHIDA: u rejimni tanlash, bu esa tanishuv.
+  //    Maydon yo'q paytda `PUT /teacher/tour` 404 qaytarardi va
+  //    direktor HAR KIRISHDA "Xush kelibsiz" oynasini ko'rardi.
+  tourCompleted: { type: Boolean, default: false },
   institutionType:     { type: String, enum: ['school','learning_center', null], default: null },
   institutionName:     { type: String, default: '' },
   city:                { type: String, default: '' },

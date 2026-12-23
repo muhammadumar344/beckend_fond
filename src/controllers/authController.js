@@ -161,18 +161,7 @@ exports.verifyTeacherEmail = async (req, res) => {
     res.json({
       message: 'Email tasdiqlandi',
       token,
-      user: {
-        id:                  teacher._id,
-        name:                teacher.name,
-        email:               teacher.email,
-        role:                'teacher',
-        plan:                teacher.plan,
-        planActive:          teacher.isPlanActive(),
-        daysLeft:            teacher.daysLeft(),
-        onboardingCompleted: teacher.onboardingCompleted,
-        institutionType:     teacher.institutionType,
-        referralCode:        teacher.referralCode,
-      },
+      user: teacherSessionUser(teacher),
     })
   } catch (err) {
     console.error('verifyTeacherEmail error:', err)
@@ -203,6 +192,50 @@ exports.resendVerificationCode = async (req, res) => {
   } catch (err) {
     console.error('resendVerificationCode error:', err)
     res.status(500).json({ error: err.message })
+  }
+}
+
+// ── Kirish javobidagi foydalanuvchi — BITTA joyda yasaladi ──
+//
+// ⚠️ Bu obyekt uch joyda qo'lda takrorlanardi va shu sababli
+//    maydonlar tushib qolgan edi: `tourCompleted` yo'qligi uchun
+//    tanishuv oynasi har kirishda chiqardi, `institutionName`
+//    yo'qligi uchun Profilda "Muassasa —" turardi.
+const teacherSessionUser = (teacher) => ({
+  id:                  teacher._id,
+  name:                teacher.name,
+  email:               teacher.email,
+  role:                'teacher',
+  plan:                teacher.plan,
+  planActive:          teacher.isPlanActive(),
+  daysLeft:            teacher.daysLeft(),
+  onboardingCompleted: teacher.onboardingCompleted,
+  tourCompleted:       Boolean(teacher.tourCompleted),
+  institutionType:     teacher.institutionType,
+  institutionName:     teacher.institutionName || '',
+  referralCode:        teacher.referralCode,
+})
+
+// ⚠️ Xodimda rejim va muassasa nomi YO'Q — ular direktorda.
+//    Busiz frontend xodimni "Maktab fondi" deb hisoblardi: o'quv
+//    markazi ustozi profilida noto'g'ri rejim chiqardi va
+//    xarajatlar sahifasi Fond ko'rinishida ochilardi.
+const staffSessionUser = async (staff) => {
+  const director = await Teacher.findById(staff.director)
+    .select('institutionType institutionName')
+    .lean()
+  return {
+    _id:             staff._id,
+    name:            staff.name,
+    email:           staff.email,
+    role:            'staff',
+    staffRole:       staff.role,
+    branch:          staff.branch,
+    position:        staff.position,
+    emailVerified:   staff.emailVerified,
+    isActive:        staff.isActive,
+    institutionType: director?.institutionType || null,
+    institutionName: director?.institutionName || '',
   }
 }
 
@@ -249,18 +282,7 @@ exports.teacherLogin = async (req, res) => {
 
     res.json({
       token,
-      user: {
-        id:                  teacher._id,
-        name:                teacher.name,
-        email:               teacher.email,
-        role:                'teacher',
-        plan:                teacher.plan,
-        planActive:          teacher.isPlanActive(),
-        daysLeft:            teacher.daysLeft(),
-        onboardingCompleted: teacher.onboardingCompleted,
-        institutionType:     teacher.institutionType,
-        referralCode:        teacher.referralCode,
-      },
+      user: teacherSessionUser(teacher),
     })
   } catch (err) {
     res.status(500).json({ error: err.message })
@@ -339,17 +361,7 @@ exports.staffLogin = async (req, res) => {
     const token = generateToken(staff._id, 'staff')
     res.json({
       token,
-      user: {
-        _id:           staff._id,
-        name:          staff.name,
-        email:         staff.email,
-        role:          'staff',
-        staffRole:     staff.role,
-        branch:        staff.branch,
-        position:      staff.position,
-        emailVerified: staff.emailVerified,
-        isActive:      staff.isActive,
-      },
+      user: await staffSessionUser(staff),
     })
   } catch (err) {
     console.error('[staffLogin]', err.message)
@@ -390,18 +402,7 @@ exports.unifiedLogin = async (req, res) => {
 
       return res.json({
         token,
-        user: {
-          id:                  teacher._id,
-          name:                teacher.name,
-          email:               teacher.email,
-          role:                'teacher',
-          plan:                teacher.plan,
-          planActive:          teacher.isPlanActive(),
-          daysLeft:            teacher.daysLeft(),
-          onboardingCompleted: teacher.onboardingCompleted,
-          institutionType:     teacher.institutionType,
-          referralCode:        teacher.referralCode,
-        },
+        user: teacherSessionUser(teacher),
       })
     }
 
@@ -426,17 +427,7 @@ exports.unifiedLogin = async (req, res) => {
       const token = generateToken(staff._id, 'staff')
       return res.json({
         token,
-        user: {
-          _id:           staff._id,
-          name:          staff.name,
-          email:         staff.email,
-          role:          'staff',
-          staffRole:     staff.role,
-          branch:        staff.branch,
-          position:      staff.position,
-          emailVerified: staff.emailVerified,
-          isActive:      staff.isActive,
-        },
+        user: await staffSessionUser(staff),
       })
     }
 

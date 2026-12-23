@@ -209,16 +209,27 @@ const _attachHandlers = () => {
       return;
     }
 
+    // ⚠️ Guruhda shaxsiy oqim boshlanmasin: u "raqamingizni
+    //    yuboring" deb so'raydi va javob hammaga ko'rinardi.
+    if (msg.chat?.type !== "private") return;
+
     handleStart(bot, msg);
   });
 
+  // ⚠️ Shaxsiy buyruqlar GURUHDA javob bermaydi: `/baholar` ni
+  //    ota-onalar guruhida yozgan odamning farzandi bahosi
+  //    hammaga ko'rinib qolardi.
+  const isPrivate = (msg) => msg.chat?.type === "private";
+
   bot.onText(/^\/help(?:@\w+)?(?:\s|$)/, (msg) => {
+    if (!isPrivate(msg)) return;
     handleHelp(bot, msg.chat.id, langOf(msg.from));
   });
 
   // ⚠️ YANGI. Ilgari bog'langan odam uchun orqaga yo'l umuman
   //    yo'q edi — /start faqat "siz bog'langansiz" deb qaytarardi.
   bot.onText(/^\/reset(?:@\w+)?(?:\s|$)/, (msg) => {
+    if (!isPrivate(msg)) return;
     console.log(`📨 /reset — chatId: ${msg.chat.id}`);
     handleReset(bot, msg);
   });
@@ -240,13 +251,14 @@ const _attachHandlers = () => {
   for (const [section, ...aliases] of DIGEST) {
     const names = [section, ...aliases].join("|");
     bot.onText(new RegExp(`^\\/(?:${names})(?:@\\w+)?(?:\\s|$)`), (msg) => {
-      handleDigest(bot, msg, section);
+      if (isPrivate(msg)) handleDigest(bot, msg, section);
     });
   }
 
   // ⚠️ Raqam MATNDAN OLDIN tekshiriladi: kontakt xabarida `text`
   //    bo'lmaydi, lekin tartib chalkashsa oson yo'qolib qoladi.
   bot.on("contact", (msg) => {
+    if (!isPrivate(msg)) return;
     console.log(`📱 Raqam keldi — chatId: ${msg.chat.id}`);
     handleContact(bot, msg);
   });
@@ -254,6 +266,22 @@ const _attachHandlers = () => {
   // Oddiy xabarlar (text) — taklif kodi shu yerdan o'tadi
   bot.on("message", (msg) => {
     if (msg.contact) return; // yuqoridagi handler ushlaydi
+
+    // Guruh superguruhga aylandi — ID o'zgaradi, ulanish uzilmasin
+    if (msg.migrate_to_chat_id) {
+      const { migrateGroup } = require("../services/telegramGroupLink");
+      migrateGroup(msg.chat.id, msg.migrate_to_chat_id).catch((e) =>
+        console.error("Guruh ID sini yangilash xatosi:", e.message),
+      );
+      return;
+    }
+
+    // ⚠️ GURUHDA BOT JIM TURADI. Bot endi ota-onalar guruhiga
+    //    qo'shiladi; admin qilinsa hamma yozishmani ko'radi va
+    //    har bir "assalomu alaykum" ga "kod yuboring" deb javob
+    //    qaytarardi — bir kunda guruhdan haydalardi.
+    if (!isPrivate(msg)) return;
+
     if (msg.text && !msg.text.startsWith("/")) {
       handleMessage(bot, msg);
     }

@@ -51,7 +51,7 @@ exports.getGroupStatus = async (req, res) => {
       _id: classId,
       teacher: req.user.id,
       archivedAt: null,
-    }).select('_id name telegramGroupChatId telegramGroupTitle')
+    }).select('_id name telegramGroupChatId telegramGroupTitle telegramGroupLinkedAt')
 
     if (!cls) {
       return res.status(404).json({ success: false, error: "Sinf topilmadi yoki sizga tegishli emas" })
@@ -63,9 +63,30 @@ exports.getGroupStatus = async (req, res) => {
       className: cls.name,
       linked: Boolean(cls.telegramGroupChatId),
       groupTitle: cls.telegramGroupTitle || null,
+      linkedAt: cls.telegramGroupLinkedAt || null,
     })
   } catch (e) {
     return res.status(500).json({ success: false, error: "Guruh holatini olishda xatolik yuz berdi" })
+  }
+}
+
+// DELETE /api/teacher/telegram/group/link   ?classId=
+//
+// ⚠️ Bot "Avval o'sha ulanishni uzing" deb yozardi, uzadigan joy
+//    esa yo'q edi: noto'g'ri guruhga ulagan ustoz chiqa olmasdi.
+exports.unlinkGroup = async (req, res) => {
+  try {
+    await groupLinkService.unlinkGroup({
+      teacherId: req.user.id,
+      classId: req.query.classId || req.body?.classId,
+    })
+    return res.json({ success: true, message: "Ulanish uzildi" })
+  } catch (e) {
+    const status = e.status || 500
+    return res.status(status).json({
+      success: false,
+      error: status === 500 ? "Server xatosi" : e.message,
+    })
   }
 }
 
@@ -103,7 +124,17 @@ exports.sendGroupMessage = async (req, res) => {
       return res.status(503).json({ success: false, error: "Telegram bot hozir ishlamayapti" })
     }
 
-    await bot.sendMessage(cls.telegramGroupChatId, message, { disable_web_page_preview: true })
+    const options = { disable_web_page_preview: true }
+    try {
+      await bot.sendMessage(cls.telegramGroupChatId, message, options)
+    } catch (e) {
+      // Guruh superguruhga aylangan — Telegram yangi ID ni o'zi
+      // aytadi. Yangilab, xabarni o'sha yerga yuboramiz.
+      const movedTo = e.response?.body?.parameters?.migrate_to_chat_id
+      if (!movedTo) throw e
+      await groupLinkService.migrateGroup(cls.telegramGroupChatId, movedTo)
+      await bot.sendMessage(String(movedTo), message, options)
+    }
     return res.json({
       success: true,
       message: "Xabar guruhga yuborildi",
@@ -227,7 +258,12 @@ exports.getParentsByClass = async (req, res) => {
 //    ko'rib, ishlamayapti deb o'ylardi.
 exports.sendRemindersNow = async (req, res) => {
   try {
-    const result = await sendMonthlyReminders()
+    // ⚠️ `directorId` SHART: usiz xabar HAMMA markazning
+    //    ota-onalariga ketardi (cron aynan shunday ishlaydi).
+    const result = await sendMonthlyReminders({ directorId: req.user.id })
+    if (result?.error) {
+      return res.status(500).json({ success: false, error: "Xabar yuborishda server xatosi yuz berdi" })
+    }
     res.json({
       success: true,
       message: 'Eslatmalar yuborildi',

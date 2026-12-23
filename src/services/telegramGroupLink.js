@@ -4,6 +4,13 @@ const Class = require('../models/Class')
 
 const TOKEN_TTL_MS = 15 * 60 * 1000
 
+// Ulanishni tashkil qiladigan maydonlar — uzishda hammasi birga ketadi
+const LINK_FIELDS = {
+  telegramGroupChatId: 1,
+  telegramGroupTitle: 1,
+  telegramGroupLinkedAt: 1,
+}
+
 const hashToken = (token) =>
   crypto.createHash('sha256').update(token).digest('hex')
 
@@ -39,6 +46,11 @@ async function createGroupLink({ teacherId, classId, botUsername }) {
     className: cls.name,
     linked: Boolean(cls.telegramGroupChatId),
     link: `https://t.me/${botUsername}?startgroup=grp_${token}`,
+    // Bot guruhda ALLAQACHON bo'lsa havola ishlamaydi — Telegram
+    // uni qayta qo'shmaydi. Shu buyruq guruhga yoziladi.
+    // ⚠️ Bu maydon yo'q edi va saytdagi "Buyruqni nusxalash"
+    //    tugmasi `undefined` degan so'zni nusxalardi.
+    command: `/start@${botUsername} grp_${token}`,
     expiresAt: expiresAt.toISOString(),
   }
 }
@@ -72,9 +84,19 @@ async function bindGroupFromStart(bot, msg, token) {
   const alreadyUsed = await Class.findOne({
     telegramGroupChatId: String(msg.chat.id),
     _id: { $ne: cls._id },
-  }).select('_id')
+  }).select('_id teacher archivedAt')
 
-  if (alreadyUsed) {
+  // ⚠️ O'SHA USTOZNING ARXIVDAGI SINFI guruhni ushlab turmasin.
+  //    Yangi o'quv yilida 9-A arxivlanib 10-A ochiladi, ota-onalar
+  //    guruhi esa o'sha: ilgari "avval uzing" degan javob chiqardi,
+  //    uzadigan joy esa umuman yo'q edi.
+  //    Boshqa ustozniki bo'lsa — tegilmaydi.
+  const releasable =
+    alreadyUsed?.archivedAt && String(alreadyUsed.teacher) === String(cls.teacher)
+
+  if (releasable) {
+    await Class.updateOne({ _id: alreadyUsed._id }, { $unset: LINK_FIELDS })
+  } else if (alreadyUsed) {
     await bot.sendMessage(msg.chat.id, "Bu Telegram guruhi boshqa sinfga ulangan. Avval o'sha ulanishni uzing.")
     return
   }
@@ -90,6 +112,7 @@ async function bindGroupFromStart(bot, msg, token) {
         $set: {
           telegramGroupChatId: String(msg.chat.id),
           telegramGroupTitle: String(msg.chat.title || '').slice(0, 200),
+          telegramGroupLinkedAt: new Date(),
         },
         $unset: {
           telegramGroupLinkTokenHash: 1,
@@ -117,4 +140,42 @@ async function bindGroupFromStart(bot, msg, token) {
   }
 }
 
-module.exports = { createGroupLink, bindGroupFromStart }
+/**
+ * Ulanishni uzish — faqat o'z sinfi. Bot guruhda qolaveradi,
+ * Lumo esa unga boshqa xabar yubormaydi.
+ */
+async function unlinkGroup({ teacherId, classId }) {
+  if (!mongoose.Types.ObjectId.isValid(classId)) {
+    const error = new Error("Sinf ID noto'g'ri")
+    error.status = 400
+    throw error
+  }
+  const cls = await Class.findOneAndUpdate(
+    { _id: classId, teacher: teacherId },
+    // Kutilayotgan havola ham bekor bo'lsin — aks holda uzilgandan
+    // keyin eski havola orqali qayta ulanib qolardi
+    { $unset: { ...LINK_FIELDS, telegramGroupLinkTokenHash: 1, telegramGroupLinkExpiresAt: 1 } },
+  ).select('_id')
+
+  if (!cls) {
+    const error = new Error("Sinf topilmadi yoki sizga tegishli emas")
+    error.status = 404
+    throw error
+  }
+}
+
+/**
+ * Oddiy guruh SUPERGURUHGA aylansa Telegram unga YANGI ID beradi
+ * (guruh kattalashsa yoki tarix ochilsa — o'zi sodir bo'ladi).
+ * Yangilanmasa ulanish jimgina o'ladi: sayt "ulangan" deb turadi,
+ * xabar esa bormaydi.
+ */
+async function migrateGroup(oldChatId, newChatId) {
+  if (!oldChatId || !newChatId) return
+  await Class.updateOne(
+    { telegramGroupChatId: String(oldChatId) },
+    { $set: { telegramGroupChatId: String(newChatId) } },
+  )
+}
+
+module.exports = { createGroupLink, bindGroupFromStart, unlinkGroup, migrateGroup }

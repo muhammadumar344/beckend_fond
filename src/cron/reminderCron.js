@@ -21,14 +21,19 @@ const getPreviousMonth = () => {
   return { month, year }
 }
 
-const sendMonthlyReminders = async () => {
+// ⚠️ `directorId` — KIMNING ota-onalariga yuborilsin.
+//    Cron'da berilmaydi (hamma markaz), lekin CRM tugmasidan
+//    ALBATTA beriladi: ilgari bitta direktor "Eslatma yuborish"
+//    ni bossa, xabar BOSHQA markazlarning ota-onalariga ham
+//    ketardi va u "yuborildi" sonida begonalarni ko'rardi.
+const sendMonthlyReminders = async ({ directorId } = {}) => {
   console.log('📬 Oylik Telegram eslatma boshlandi...')
   try {
     // ⚠️ Ro'yxat IKKALA manbadan olinadi — utils/notifyTargets.js
     //    izohiga qarang. Ilgari bu yer faqat `TelegramParent` ni
     //    o'qirdi, ya'ni yangi bog'langan ota-onalar eslatmani
     //    jimgina olmay qolardi.
-    const targets = await collectTargets()
+    const targets = await collectTargets(directorId ? { directorId } : {})
 
     if (!targets.length) {
       console.log('📭 Ulangan ota-ona yo\'q')
@@ -116,7 +121,9 @@ const sendMonthlyReminders = async () => {
 
 const startReminderCron = () => {
   // Har oy 1-sana soat 09:00 (Toshkent vaqti)
-  cron.schedule('0 9 1 * *', sendMonthlyReminders, { timezone: 'Asia/Tashkent' })
+  // ⚠️ O'ralgan: node-cron vazifaga o'z argumentini (sana yoki
+  //    matn) uzatadi — u filtr bo'lib tushib qolmasin.
+  cron.schedule('0 9 1 * *', () => sendMonthlyReminders(), { timezone: 'Asia/Tashkent' })
   console.log('⏰ Oylik eslatma cron ishga tushdi (1-sana, 09:00 Toshkent)')
 }
 
