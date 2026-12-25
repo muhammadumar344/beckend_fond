@@ -94,3 +94,15 @@ test("xodim faqat o'z filialiga yaratadi", () => {
   const fn = CTRL.slice(CTRL.indexOf("const createMonthlyPaymentsAll ="));
   assert.ok(fn.includes("ctx.branchFilter"));
 });
+
+// ⚠️ Yuqoridagi matn tekshiruvi buni USHLAMAGAN edi: chaqiruv
+//    `createMonthlyPayments` dan o'chib ketgan, lekin pastdagi
+//    "hammasiga" funksiyasida qolgani uchun test o'taverardi.
+//    Natijada varaqa yaratish 500 qaytarardi.
+test("bitta guruhga varaqa: hisob qaytarilishidan oldin yaratiladi", () => {
+  const from = CTRL.indexOf("const createMonthlyPayments =");
+  const fn = CTRL.slice(from, CTRL.indexOf("const createMonthlyPaymentsAll ="));
+  const made = fn.indexOf("const summary = await billing.ensureBillsForClass({");
+  assert.ok(made > 0);
+  assert.ok(made < fn.indexOf("summary.total"));
+});

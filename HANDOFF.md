@@ -15,6 +15,19 @@
 
 ---
 
+## 2026-12-25 — o'quv markazi alohida mahsulotga ajratildi
+
+- **Lumo CRM** endi alohida loyiha: `Desktop/lumo-crm` (`server/` + `web/`),
+  o'z bazasi, o'z boti, o'z sayti. Markazga oid yangi ish **faqat o'sha yerda**.
+- **Bu loyiha — sinf fondi.** Sayt, ro'yxatdan o'tish va SEO faqat fondni
+  ko'rsatadi; `/onboarding` muassasa turini so'ramaydi, doim `school`.
+- LC kodi ataylab **o'chirilmadi**: ilgari ochilgan markaz hisoblari bo'lsa,
+  ular ishlashda davom etadi. Bo'sh markaz hisobini Profil'dan fondga
+  o'tkazsa bo'ladi, teskarisi yo'q.
+- **Tuzatildi:** `POST /teacher/payments/create-monthly` 500 qaytarardi
+  (`summary is not defined`): `billing.ensureBillsForClass` chaqiruvi
+  15-oktabrdagi tahrirda o'chib ketgan edi. `test/billing.test.js` ushlaydi.
+
 ## 2026-12-22 — sayt to'liq ko'rib chiqildi
 
 ⚠️ Frontend endi `Desktop/font` da (`font_front/font` yo'q).
